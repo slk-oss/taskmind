@@ -1,3 +1,74 @@
 # TaskMind
 
-TaskMind is a project for analyzing user activity logs and discovering repetitive business processes. It aims to use AI to identify patterns and generate RPA automation workflows. The project is currently in the architecture and planning stage.
+TaskMind ищет в журналах интерфейса повторяющиеся фрагменты работы. Discovery MVP принимает JSON версии 1 и выводит кандидатов на автоматизацию. Дальнейшие этапы описаны в [архитектуре](docs/architecture.md).
+
+## Запуск
+
+Из корня репозитория в терминале macOS или Linux, с Python 3.12+ и uv:
+
+```sh
+uv sync --frozen
+source .venv/bin/activate
+```
+
+Поиск использует существующий загрузчик с валидацией. Внутри каждого `case_id` события упорядочиваются по `sequence_number`. Ключ действия состоит из `(application, event_type, element_id)`: он различает приложения, операции и элементы интерфейса. Подпись `element_text` может меняться с локализацией. Введённое значение в схеме отсутствует, поэтому ввод разных ID клиента в одно поле даёт один ключ. Результат действия также не входит в ключ: кандидат отражает последовательность попыток.
+
+Поиск перебирает все смежные окна длины `--length` (по умолчанию 3), включая перекрывающиеся. В выдачу попадают окна, встретившиеся хотя бы в `--min-cases` разных выполнениях (по умолчанию 2). Сортировка идёт по убыванию числа выполнений и затем по ключам действий. Флаг `--show-spans` показывает каждое вхождение в порядке `case_id` и позиции; обе границы — включительные номера исходных событий.
+
+## Контрольный пример
+
+В третьем выполнении открывается профиль клиента. Два остальных заканчиваются переходом к договорам.
+
+```sh
+taskmind discover tests/fixtures/three_cases.json --show-spans
+```
+
+```text
+cases=3 patterns=1
+demo_crm/input/client_id_input -> demo_crm/click/client_search_button -> demo_crm/navigate/client_contracts_page | occurrences=2 cases=2/3
+  case-001[1..3], case-002[1..3]
+```
+
+## Демонстрация и оценка
+
+Демонстрационный журнал зафиксирован в репозитории. Он содержит 24 синтетических выполнения: 10 поисков договоров клиента, 10 экспортов счетов за месяц и 4 фоновых просмотра настроек. В первом и одиннадцатом выполнениях перед задачей и после неё есть дополнительные действия. В девятом внутри задачи добавлено подтверждение региона, в двадцатом выбран сохранённый фильтр.
+
+```sh
+taskmind discover simulation/demo/events.json
+```
+
+```text
+cases=24 patterns=3
+demo_crm/input/client_id_input -> demo_crm/click/client_search_button -> demo_crm/navigate/client_contracts_page | occurrences=9 cases=9/24
+demo_crm/navigate/invoices_page -> demo_crm/click/monthly_filter -> demo_crm/export/invoice_csv | occurrences=9 cases=9/24
+demo_crm/navigate/settings -> demo_crm/click/appearance -> demo_crm/navigate/themes | occurrences=4 cases=4/24
+```
+
+Разметка хранится отдельно от событий и описывает полные границы 20 целевых задач, включая варианты. Оценка сравнивает каждое предсказание с разметкой по тройке `(case_id, start, end)`. Совпадение засчитывается один раз. Precision — доля совпадений среди предсказаний, recall — среди размеченных задач, F1 — их гармоническое среднее. При нулевом знаменателе соответствующая метрика равна нулю.
+
+```sh
+taskmind evaluate simulation/demo/events.json simulation/demo/labels.json
+```
+
+```text
+TP=18 FP=4 FN=2
+precision=0.818 recall=0.900 F1=0.857
+FP example: case-021[1..3]
+FN example: case-009[1..4]
+```
+
+В `case-021[1..3]` переход к настройкам, выбор оформления и просмотр тем образуют частую тройку, хотя разметка считает её фоном. В `case-009[1..4]` подтверждение региона удлиняет поиск договоров до четырёх шагов: окно длины три не может совпасть с обеими границами задачи. Эти метрики описывают только данный демонстрационный журнал и выбранные параметры.
+
+## Тесты
+
+```sh
+python -m unittest discover -s tests
+```
+
+```text
+........
+----------------------------------------------------------------------
+Ran 8 tests in 0.127s
+
+OK
+```
