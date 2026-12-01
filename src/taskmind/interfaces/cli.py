@@ -2,6 +2,7 @@ import argparse
 from pathlib import Path
 
 from taskmind.discovery.fragments import Occurrence, discover
+from taskmind.discovery.semantic import MODEL_DIR, MiniLM, group_actions
 from taskmind.evaluation.occurrences import evaluate, read_labels
 from taskmind.ingestion.json_reader import read_events
 
@@ -18,6 +19,9 @@ def main() -> None:
         command.add_argument("log", type=Path)
         command.add_argument("--length", type=int, default=3)
         command.add_argument("--min-cases", type=int, default=2)
+        command.add_argument("--mode", choices=("exact", "semantic", "semantic-gap"), default="exact")
+        command.add_argument("--threshold", type=float, default=0.70)
+        command.add_argument("--model-dir", type=Path, default=MODEL_DIR)
         if name == "evaluate":
             command.add_argument("labels", type=Path)
         else:
@@ -26,7 +30,13 @@ def main() -> None:
     args = parser.parse_args()
     try:
         events = read_events(args.log)
-        patterns = discover(events, args.length, args.min_cases)
+        action_map = None
+        if args.mode != "exact":
+            action_map = group_actions(events, MiniLM(args.model_dir), args.threshold)
+        patterns = discover(
+            events, args.length, args.min_cases, action_map=action_map,
+            allow_gap=args.mode == "semantic-gap",
+        )
         if args.command == "evaluate":
             spans = (span for pattern in patterns for span in pattern.occurrences)
             score = evaluate(spans, read_labels(args.labels))

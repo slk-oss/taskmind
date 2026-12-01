@@ -14,3 +14,6 @@ taskmind = "taskmind.interfaces.cli:main"
 [tool.setuptools.packages.find]
 where = ["src"]
 include = ["taskmind*"]
+
+[project.optional-dependencies]
+semantic = ["onnxruntime==1.23.2", "tokenizers==0.22.1"]

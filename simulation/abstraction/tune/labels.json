@@ -1,0 +1,8 @@
+[
+  {"task": "client_contracts", "case_id": "tune-01", "start": 1, "end": 3},
+  {"task": "client_contracts", "case_id": "tune-02", "start": 1, "end": 3},
+  {"task": "client_contracts", "case_id": "tune-03", "start": 1, "end": 3},
+  {"task": "client_contracts", "case_id": "tune-04", "start": 1, "end": 3},
+  {"task": "client_contracts", "case_id": "tune-05", "start": 1, "end": 4},
+  {"task": "client_contracts", "case_id": "tune-06", "start": 1, "end": 4}
+]
