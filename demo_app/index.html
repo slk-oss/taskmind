@@ -40,22 +40,28 @@
     ["CRM-202", { id: "CRM-202", company: "Волга", contract: "В-42 · Обслуживание" }]
   ]);
   const get = selector => document.querySelector(selector);
+  const variant = new URLSearchParams(location.search).get("variant");
+  const openContracts = get("#open-contracts");
+  if (variant === "renamed") openContracts.id = "client-contracts-link";
   let selected;
 
   get("#client-id").oninput = () => {
     selected = undefined;
     get("#result").textContent = "";
-    get("#open-contracts").hidden = true;
+    openContracts.hidden = true;
   };
   get("#search-form").onsubmit = event => {
     event.preventDefault();
     selected = clients.get(get("#client-id").value.trim());
     get("#result").textContent = selected ? selected.company : "Клиент не найден";
-    get("#open-contracts").hidden = !selected;
+    openContracts.hidden = !selected;
   };
-  get("#open-contracts").onclick = () => {
+  openContracts.onclick = () => {
     get("#company").textContent = selected.company;
-    get(".client-id").textContent = selected.id;
+    const displayClient = variant === "wrong-id"
+      ? [...clients.values()].find(client => client.id !== selected.id)
+      : selected;
+    get(".client-id").textContent = displayClient.id;
     const item = document.createElement("li");
     item.textContent = selected.contract;
     get("#contracts-screen ul").replaceChildren(item);

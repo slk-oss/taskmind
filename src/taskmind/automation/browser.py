@@ -1,4 +1,6 @@
 from playwright.sync_api import Page, Playwright, expect, sync_playwright
+from playwright.sync_api import TimeoutError as PlaywrightTimeout
+from robot.libraries.BuiltIn import BuiltIn
 from robot.api import logger
 from robot.api.deco import keyword, library
 
@@ -22,7 +24,23 @@ class CrmBrowser:
 
     @keyword("Click Element")
     def click_element(self, locator: str) -> None:
-        self.page.locator(locator).click(timeout=5000)
+        target = self.page.locator(locator)
+        try:
+            target.wait_for(state="attached", timeout=5000)
+        except PlaywrightTimeout:
+            if target.count() != 0:
+                raise
+            if (locator == "css=#open-contracts"
+                    and BuiltIn().get_variable_value("${CONTRACTS_FALLBACK}") == "enabled"):
+                target = self.page.get_by_role("button", name="Открыть договоры", exact=True)
+                count = target.count()
+                if count != 1:
+                    raise AssertionError(f"Fallback matched {count} buttons; expected one")
+                logger.info("Using contracts role/name fallback")
+            else:
+                logger.info("TASKMIND_LOCATOR_ABSENT")
+                raise AssertionError(f"Element not found: {locator}") from None
+        target.click(timeout=5000)
 
     @keyword("Verify Contracts")
     def verify_contracts(self, client_id: str) -> None:
