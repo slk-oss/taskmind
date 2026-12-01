@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Клиенты · TaskMind CRM</title>
+<style>
+  :root { font: 17px/1.5 "Inter", system-ui, sans-serif; color: #172f32; background: #f0f5f3; }
+  body { max-width: 40rem; margin: 8vh auto; padding: 1.5rem; }
+  header { color: #285d56; font-weight: 700; border-bottom: 2px solid; padding-bottom: .7rem; }
+  section { background: white; border-radius: .75rem; padding: clamp(1rem, 5vw, 2rem); margin-top: 1rem; }
+  h1, h2 { margin-top: 0; }
+  label { display: block; margin-bottom: .4rem; }
+  input, button { font: inherit; padding: .5rem .85rem; border-radius: .35rem; margin-bottom: .5rem; }
+  input { border: 1px solid #607c77; max-width: 85%; }
+  button { background: #185b50; color: white; border: 0; cursor: pointer; }
+</style>
+<header>TaskMind CRM</header>
+<main>
+  <section id="search-screen">
+    <h1>Поиск клиента</h1>
+    <form id="search-form">
+      <label for="client-id">ID клиента</label>
+      <input id="client-id" required placeholder="CRM-101">
+      <button id="client-search">Найти клиента</button>
+    </form>
+    <p id="result" role="status"></p>
+    <button id="open-contracts" hidden>Открыть договоры</button>
+  </section>
+  <section id="contracts-screen" hidden>
+    <h1>Договоры клиента</h1>
+    <h2 id="company"></h2>
+    <p>ID клиента · <strong class="client-id"></strong></p>
+    <ul></ul>
+    <button id="back">К поиску</button>
+  </section>
+</main>
+<script>
+  const clients = new Map([
+    ["CRM-101", { id: "CRM-101", company: "Север", contract: "С-17 · Поставка оборудования" }],
+    ["CRM-202", { id: "CRM-202", company: "Волга", contract: "В-42 · Обслуживание" }]
+  ]);
+  const get = selector => document.querySelector(selector);
+  let selected;
+
+  get("#client-id").oninput = () => {
+    selected = undefined;
+    get("#result").textContent = "";
+    get("#open-contracts").hidden = true;
+  };
+  get("#search-form").onsubmit = event => {
+    event.preventDefault();
+    selected = clients.get(get("#client-id").value.trim());
+    get("#result").textContent = selected ? selected.company : "Клиент не найден";
+    get("#open-contracts").hidden = !selected;
+  };
+  get("#open-contracts").onclick = () => {
+    get("#company").textContent = selected.company;
+    get(".client-id").textContent = selected.id;
+    const item = document.createElement("li");
+    item.textContent = selected.contract;
+    get("#contracts-screen ul").replaceChildren(item);
+    get("#search-screen").hidden = true;
+    get("#contracts-screen").hidden = false;
+  };
+  get("#back").onclick = () => {
+    get("#contracts-screen").hidden = true;
+    get("#search-screen").hidden = false;
+  };
+</script>
+</html>

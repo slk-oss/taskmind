@@ -25,7 +25,7 @@ taskmind discover tests/fixtures/three_cases.json --show-spans
 
 ```text
 cases=3 patterns=1
-demo_crm/input/client_id_input -> demo_crm/click/client_search_button -> demo_crm/navigate/client_contracts_page | occurrences=2 cases=2/3
+244b43fc0f259307934db7621995333c87922dc0da706ed66b484600110ffb9d demo_crm/input/client_id_input -> demo_crm/click/client_search_button -> demo_crm/navigate/client_contracts_page | occurrences=2 cases=2/3
   case-001[1..3], case-002[1..3]
 ```
 
@@ -39,9 +39,9 @@ taskmind discover simulation/demo/events.json
 
 ```text
 cases=24 patterns=3
-demo_crm/input/client_id_input -> demo_crm/click/client_search_button -> demo_crm/navigate/client_contracts_page | occurrences=9 cases=9/24
-demo_crm/navigate/invoices_page -> demo_crm/click/monthly_filter -> demo_crm/export/invoice_csv | occurrences=9 cases=9/24
-demo_crm/navigate/settings -> demo_crm/click/appearance -> demo_crm/navigate/themes | occurrences=4 cases=4/24
+244b43fc0f259307934db7621995333c87922dc0da706ed66b484600110ffb9d demo_crm/input/client_id_input -> demo_crm/click/client_search_button -> demo_crm/navigate/client_contracts_page | occurrences=9 cases=9/24
+68fd3a4d0dc6ba08f6afd07f5f267f3cb0105c3bc0091dcf7e9ba3e94a91f765 demo_crm/navigate/invoices_page -> demo_crm/click/monthly_filter -> demo_crm/export/invoice_csv | occurrences=9 cases=9/24
+8c4bf7d404d829cbd494a5c4efb78b7243086928cb1a077761f99232d538df8a demo_crm/navigate/settings -> demo_crm/click/appearance -> demo_crm/navigate/themes | occurrences=4 cases=4/24
 ```
 
 Разметка хранится отдельно от событий и описывает полные границы 20 целевых задач, включая варианты. Оценка сравнивает каждое предсказание с разметкой по тройке `(case_id, start, end)`. Совпадение засчитывается один раз. Precision — доля совпадений среди предсказаний, recall — среди размеченных задач, F1 — их гармоническое среднее. При нулевом знаменателе соответствующая метрика равна нулю.
@@ -134,3 +134,46 @@ python -m unittest discover -s tests
 - В `final-03[1..3]` семантика связала «Искать клиента» с «Найти клиента», а в `final-04[1..3]` — «Список договоров клиента» с «Договоры клиента». Действие «Удалить клиента» в `final-07` осталось отдельно.
 - В `final-05[1..4]` пропуск восстановил процесс с кликом «Закрыть подсказку» после ввода ID. В `final-06[1..4]` лишний клик «Развернуть панель» находится после поиска.
 - Четыре ложных срабатывания общие для всех режимов. Настройки оформления повторяются в `final-08/09`, просмотр непрочитанных сообщений — в `final-10/11`. Обе цепочки проходят порог повторяемости, но разметка включает только поиск договоров клиента.
+
+## Generation MVP
+
+Демо-CRM работает в браузере и содержит две синтетические записи. Сценарий открывает страницу поиска, вводит ID, нажимает кнопку поиска и открывает договоры найденного клиента. Проверка читает ID именно из видимого экрана договоров, сравнивает его с параметром запуска и проверяет наличие видимой строки договора.
+
+### Запуск из корня проекта
+
+1. Установите зависимости и headless Chromium. Для расчёта эмбеддингов нужны два файла MiniLM из раздела «Локальная модель». Затем запустите CRM в первом терминале.
+
+   ```sh
+   uv sync --python 3.12 --extra semantic --extra generation --frozen
+   .venv/bin/python -m playwright install --only-shell chromium
+   .venv/bin/python -m http.server 8765 --bind 127.0.0.1 --directory demo_app
+   ```
+
+2. Во втором терминале найдите кандидата и передайте его ID генератору. Первая колонка вывода `discover` содержит SHA-256 упорядоченных ключей действий. ID сохраняется при изменении ранга или числа вхождений. Обе команды должны использовать один журнал и одни параметры поиска.
+
+   ```sh
+   source .venv/bin/activate
+   events=simulation/abstraction/final/events.json
+   taskmind discover "$events" --mode semantic-gap --show-spans
+   candidate=2a0eb70a31bb3e68af7a3ff28783c7d00970672da8a9bb8e049da28e9458536d
+   taskmind generate "$events" --mode semantic-gap --candidate "$candidate" --output results/generation/contracts.robot
+   ```
+
+   Выбранная тройка `crm/input/client_id → crm/click/client_search → crm/navigate/contracts` встретилась в 7 из 12 выполнений. Каталог в `src/taskmind/automation/generator.py` задаёт для каждого шага ключевое слово и CSS-локатор этой CRM. Вхождения с дополнительным кликом в `final-05` и `final-06` учитываются при подсчёте повторений. Исполняемый прямой путь проверен для этой версии демо-CRM. Безопасность пропуска шага в других интерфейсах требует отдельной проверки.
+
+3. Запустите один файл с двумя наборами параметров. Каждый запуск сохраняет свой `output.xml`, журнал и HTML-отчёт. По завершении остановите сервер сочетанием Ctrl+C.
+
+   ```sh
+   for client_id in CRM-101 CRM-202; do
+     robot --variable URL:http://127.0.0.1:8765 --variable CLIENT_ID:"$client_id" \
+       --outputdir "results/generation/$client_id" results/generation/contracts.robot || break
+   done
+   python -m unittest discover -s tests
+   ```
+
+Фактические результаты Robot Framework 7.3.2 для одного сгенерированного файла:
+
+| ID запуска | Строка из открытого экрана договоров | Итог Robot |
+| --- | --- | --- |
+| CRM-101 | С-17 · Поставка оборудования | 1 test, 1 passed, 0 failed |
+| CRM-202 | В-42 · Обслуживание | 1 test, 1 passed, 0 failed |
