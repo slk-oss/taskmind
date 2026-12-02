@@ -1,0 +1,122 @@
+[
+  {
+    "task": "contracts",
+    "case_id": "case-001",
+    "start": 2,
+    "end": 4
+  },
+  {
+    "task": "contracts",
+    "case_id": "case-002",
+    "start": 1,
+    "end": 3
+  },
+  {
+    "task": "contracts",
+    "case_id": "case-003",
+    "start": 1,
+    "end": 3
+  },
+  {
+    "task": "contracts",
+    "case_id": "case-004",
+    "start": 1,
+    "end": 3
+  },
+  {
+    "task": "contracts",
+    "case_id": "case-005",
+    "start": 1,
+    "end": 3
+  },
+  {
+    "task": "contracts",
+    "case_id": "case-006",
+    "start": 1,
+    "end": 3
+  },
+  {
+    "task": "contracts",
+    "case_id": "case-007",
+    "start": 1,
+    "end": 3
+  },
+  {
+    "task": "contracts",
+    "case_id": "case-008",
+    "start": 1,
+    "end": 3
+  },
+  {
+    "task": "contracts",
+    "case_id": "case-009",
+    "start": 1,
+    "end": 4
+  },
+  {
+    "task": "contracts",
+    "case_id": "case-010",
+    "start": 1,
+    "end": 3
+  },
+  {
+    "task": "invoice_export",
+    "case_id": "case-011",
+    "start": 2,
+    "end": 4
+  },
+  {
+    "task": "invoice_export",
+    "case_id": "case-012",
+    "start": 1,
+    "end": 3
+  },
+  {
+    "task": "invoice_export",
+    "case_id": "case-013",
+    "start": 1,
+    "end": 3
+  },
+  {
+    "task": "invoice_export",
+    "case_id": "case-014",
+    "start": 1,
+    "end": 3
+  },
+  {
+    "task": "invoice_export",
+    "case_id": "case-015",
+    "start": 1,
+    "end": 3
+  },
+  {
+    "task": "invoice_export",
+    "case_id": "case-016",
+    "start": 1,
+    "end": 3
+  },
+  {
+    "task": "invoice_export",
+    "case_id": "case-017",
+    "start": 1,
+    "end": 3
+  },
+  {
+    "task": "invoice_export",
+    "case_id": "case-018",
+    "start": 1,
+    "end": 3
+  },
+  {
+    "task": "invoice_export",
+    "case_id": "case-019",
+    "start": 1,
+    "end": 3
+  },
+  {
+    "task": "invoice_export",
+    "case_id": "case-020",
+    "start": 1,
+    "end": 3
+  }
+]

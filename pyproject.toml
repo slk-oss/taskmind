@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "taskmind"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+taskmind = "taskmind.interfaces.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["taskmind*"]
+
+[project.optional-dependencies]
+semantic = ["onnxruntime==1.23.2", "tokenizers==0.22.1"]
+generation = ["robotframework==7.3.2", "playwright==1.56.0"]
